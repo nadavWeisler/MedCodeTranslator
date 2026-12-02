@@ -447,12 +447,14 @@ def parse_crosswalk_csv(raw: bytes) -> list[dict[str, str | bool]]:
     for item in unique:
         from_count = from_counts[item["icd9_code"]]
         to_count = to_counts[item["icd10_code"]]
+        # from_count is rows that share this ICD-9 source (1:many). to_count is
+        # rows that share this ICD-10 target (many:1).
         if from_count == 1 and to_count == 1:
             cardinality = "1:1"
         elif from_count > 1 and to_count == 1:
-            cardinality = "many:1"
-        elif from_count == 1 and to_count > 1:
             cardinality = "1:many"
+        elif from_count == 1 and to_count > 1:
+            cardinality = "many:1"
         else:
             cardinality = "many:many"
         out.append(

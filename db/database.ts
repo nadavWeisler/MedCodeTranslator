@@ -9,7 +9,8 @@ export type { SchemeKey } from '@medcode/core';
 const DB_NAME = 'medcodes.db';
 // Bumped to 6: switches from eager seedAll() to per-scheme lazy seeding.
 // On upgrade the seeded_* flags are cleared so each scheme re-seeds on first access.
-const SCHEMA_VERSION = 10;
+// 11 reseeds the GEM table after correcting swapped 1:many and many:1 labels.
+const SCHEMA_VERSION = 11;
 
 // In-memory cache: avoids a meta-table query on every getAllEntries() call
 const seededSchemes = new Set<SchemeKey>();
@@ -125,8 +126,6 @@ export async function initDB(): Promise<void> {
       choice TEXT,
       PRIMARY KEY (direction, icd9_code, icd10_code, scenario, choice)
     );
-    CREATE INDEX IF NOT EXISTS idx_gem_i9 ON icd9_to_icd10_gem (direction, icd9_code);
-    CREATE INDEX IF NOT EXISTS idx_gem_i10 ON icd9_to_icd10_gem (direction, icd10_code);
     CREATE TABLE IF NOT EXISTS scheme_mappings (
       source_scheme TEXT NOT NULL,
       target_scheme TEXT NOT NULL,
@@ -152,6 +151,9 @@ export async function initDB(): Promise<void> {
     );
     seededSchemes.clear();
     // Recreate the GEM table so column additions apply on upgrade.
+    // Indexes that use `direction` are created only after this replacement.
+    // Creating them in the opening DDL fails on a schema-9 table that has no
+    // direction column and aborts the migration.
     await db.execAsync('DROP TABLE IF EXISTS icd9_to_icd10_gem');
     await db.execAsync(`
       CREATE TABLE icd9_to_icd10_gem (

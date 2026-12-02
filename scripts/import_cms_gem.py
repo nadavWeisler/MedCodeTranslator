@@ -139,12 +139,15 @@ def assign_cardinality(rows: list[dict]) -> list[dict]:
     for row in usable:
         from_count = from_counts[row[from_key]]
         to_count = to_counts[row[to_key]]
+        # from_count is rows that share this source. One source with several
+        # targets is 1:many. to_count is rows that share this target. Several
+        # sources for one target is many:1.
         if from_count == 1 and to_count == 1:
             cardinality = "1:1"
         elif from_count > 1 and to_count == 1:
-            cardinality = "many:1"
-        elif from_count == 1 and to_count > 1:
             cardinality = "1:many"
+        elif from_count == 1 and to_count > 1:
+            cardinality = "many:1"
         else:
             cardinality = "many:many"
         item = {

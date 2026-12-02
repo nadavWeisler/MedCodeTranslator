@@ -1,6 +1,8 @@
 import { expandGemFile, expandCompactGemRow, CMS_GEM_SOURCE_LABEL } from '../db/gem';
 import { normalizeIcd9Code, icd9LookupVariants, icd10LookupVariants } from '../db/queries';
 
+const fs = require('fs') as { readFileSync(path: string, encoding: string): string };
+
 describe('CMS GEM compact format', () => {
   it('expands an exact 1:1 row', () => {
     const row = expandCompactGemRow(['i9_to_i10', '0010', 'A00.0', '1:1', '']);
@@ -51,6 +53,21 @@ describe('CMS GEM compact format', () => {
 
   it('exposes the official source label', () => {
     expect(CMS_GEM_SOURCE_LABEL).toBe('CMS GEM 2018');
+  });
+
+  it('labels one ICD-9 source with several exclusive ICD-10 targets as 1:many', () => {
+    const payload = JSON.parse(fs.readFileSync('data/vocabularies/icd9_to_icd10_gem.json', 'utf8')) as {
+      rows: Array<[string, string, string, string, ...string[]]>;
+    };
+    const exclusive = payload.rows.filter(row => row[0] === 'i9_to_i10' && row[1] === '00845');
+    expect(exclusive.map(row => [row[2], row[3]]).sort()).toEqual([
+      ['A04.71', '1:many'],
+      ['A04.72', '1:many'],
+    ]);
+    // 00589 also maps to A05.8, which another ICD-9 source shares, so that row is many:many.
+    const shared = payload.rows.filter(row => row[0] === 'i9_to_i10' && row[1] === '00589');
+    expect(shared.find(row => row[2] === 'A05.4')?.[3]).toBe('1:many');
+    expect(shared.find(row => row[2] === 'A05.8')?.[3]).toBe('many:many');
   });
 });
 

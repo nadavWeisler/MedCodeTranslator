@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import csv
 import datetime as dt
 import hashlib
@@ -13,6 +14,7 @@ import pathlib
 import re
 import sqlite3
 import sys
+import tempfile
 import urllib.request
 import zipfile
 from collections import Counter
@@ -389,6 +391,33 @@ def parse_cvx_txt(raw: bytes) -> list[dict[str, str]]:
     return sorted(entries, key=lambda x: x["code"])
 
 
+
+def load_import_cms_gem():
+    path = pathlib.Path(__file__).resolve().parent / "import_cms_gem.py"
+    spec = importlib.util.spec_from_file_location("import_cms_gem", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+
+
+def parse_cms_gem_zip(raw: bytes) -> list[dict]:
+    """Parse the official CMS FY2018 ICD-10-CM diagnosis GEM zip."""
+    importer = load_import_cms_gem()
+    with tempfile.NamedTemporaryFile(suffix=".zip", delete=True) as handle:
+        handle.write(raw)
+        handle.flush()
+        i9, i10 = importer.load_gems_from_zip(pathlib.Path(handle.name))
+    return importer.assign_cardinality(i9) + importer.assign_cardinality(i10)
+
+
+def load_shipped_crosswalk(path: pathlib.Path) -> list[dict]:
+    if not path.exists():
+        return []
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return load_import_cms_gem().expand_compact_payload(payload)
+
+
 def parse_crosswalk_csv(raw: bytes) -> list[dict[str, str | bool]]:
     rows = load_csv_records(raw)
     parsed: list[dict[str, str | bool]] = []
@@ -529,13 +558,18 @@ def build_sqlite(
             CREATE TABLE hcpcs (code TEXT PRIMARY KEY, name_en TEXT NOT NULL, name_he TEXT);
             CREATE TABLE cvx (code TEXT PRIMARY KEY, name_en TEXT NOT NULL, name_he TEXT);
             CREATE TABLE icd9_to_icd10_gem (
+              direction TEXT NOT NULL DEFAULT 'i9_to_i10',
               icd9_code TEXT NOT NULL,
               icd10_code TEXT NOT NULL,
               cardinality TEXT NOT NULL,
               is_one_to_one INTEGER NOT NULL,
               is_one_to_many INTEGER NOT NULL,
               is_many_to_one INTEGER NOT NULL,
-              PRIMARY KEY (icd9_code, icd10_code)
+              approximate INTEGER NOT NULL DEFAULT 0,
+              combination INTEGER NOT NULL DEFAULT 0,
+              scenario TEXT,
+              choice TEXT,
+              PRIMARY KEY (direction, icd9_code, icd10_code, scenario, choice)
             );
             CREATE TABLE source_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """
@@ -561,15 +595,20 @@ def build_sqlite(
             [(x["code"], x["name_en"], x.get("name_he")) for x in cvx],
         )
         conn.executemany(
-            "INSERT INTO icd9_to_icd10_gem(icd9_code,icd10_code,cardinality,is_one_to_one,is_one_to_many,is_many_to_one) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO icd9_to_icd10_gem(direction,icd9_code,icd10_code,cardinality,is_one_to_one,is_one_to_many,is_many_to_one,approximate,combination,scenario,choice) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             [
                 (
+                    x.get("direction", "i9_to_i10"),
                     x["icd9_code"],
                     x["icd10_code"],
                     x["cardinality"],
                     int(bool(x["is_one_to_one"])),
                     int(bool(x["is_one_to_many"])),
                     int(bool(x["is_many_to_one"])),
+                    int(bool(x.get("approximate", False))),
+                    int(bool(x.get("combination", False))),
+                    x.get("scenario") or "",
+                    x.get("choice") or "",
                 )
                 for x in crosswalk
             ],
@@ -691,7 +730,7 @@ def main() -> int:
         crosswalk = []
         local_crosswalk_path = assets_dir / "icd9_to_icd10_gem.json"
         if local_crosswalk_path.exists():
-            crosswalk = json.loads(local_crosswalk_path.read_text(encoding="utf-8"))
+            crosswalk = load_shipped_crosswalk(local_crosswalk_path)
     else:
         hcpcs_url = resolve_cms_hcpcs_url(None)
         icd10_url = resolve_cms_icd10_url(args.icd10_year)
@@ -732,11 +771,11 @@ def main() -> int:
                 "source_revision": "CDC CVX vaccine code list",
             },
             "crosswalk": {
-                "provider": "CMS/NBER",
-                "url": "https://data.nber.org/data/icd9cm-to-icd10cm.csv",
-                "parser": parse_crosswalk_csv,
-                "dataset_version": "icd9-to-icd10cm-gem",
-                "source_revision": "CMS/NBER public CSV",
+                "provider": "CMS",
+                "url": "https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip",
+                "parser": parse_cms_gem_zip,
+                "dataset_version": "FY2018 ICD-10-CM General Equivalence Mappings (diagnosis)",
+                "source_revision": "Official CMS diagnosis GEMs (2018_I9gem.txt and 2018_I10gem.txt)",
             },
         }
 

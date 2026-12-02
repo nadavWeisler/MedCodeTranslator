@@ -3,7 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { SHIPPED_DATASETS, resolveChip, resolveTranslationChip, validateShippedRecordMap } = require('./lib/provenance');
+const { SHIPPED_DATASETS, expandGemRecords, resolveChip, resolveTranslationChip, validateShippedRecordMap } = require('./lib/provenance');
 
 function loadShippedRecords(rootDir) {
   const vocabDir = path.join(rootDir, 'data', 'vocabularies');
@@ -11,7 +11,8 @@ function loadShippedRecords(rootDir) {
   for (const [fileName, dataset] of SHIPPED_DATASETS) {
     const filePath = path.join(vocabDir, fileName);
     if (!fs.existsSync(filePath)) continue;
-    recordMap[dataset] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    recordMap[dataset] = dataset === 'icd9_to_icd10_gem' ? expandGemRecords(parsed) : parsed;
   }
   return recordMap;
 }

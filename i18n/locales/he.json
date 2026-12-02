@@ -193,5 +193,10 @@
   "code_lists_notice_no_codes": "לא נמצאו קודים לייבוא.",
   "code_lists_notice_web_only": "שמירה ופתיחה של קבצים זמינות בדפדפן.",
   "code_lists_notice_file": "לא ניתן לקרוא את הקובץ.",
-  "code_lists_notice_storage_version": "הרשימות השמורות בפורמט שאינו נתמך, ולכן לא שונו."
+  "code_lists_notice_storage_version": "הרשימות השמורות בפורמט שאינו נתמך, ולכן לא שונו.",
+  "conversions_approximate": "מיפוי מקורב",
+  "conversions_combination": "מיפוי משולב",
+  "conversions_combination_detail": "מיפוי משולב (תרחיש {{scenario}}, בחירה {{choice}})",
+  "conversions_not_in_vocab": "הקוד לא נמצא באוצר המונחים המצורף (יעד מ־CMS GEM 2018).",
+  "conversion_unavailable_a11y": "הקוד {{code}} לא נמצא באוצר המונחים המצורף"
 }

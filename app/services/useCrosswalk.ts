@@ -13,7 +13,7 @@ export type CrosswalkDisplayRow = {
   cardinality: string;
   sourceLabel: string;
   targetLabel: string;
-  mappingSource: 'Agent-authored';
+  mappingSource: 'CMS GEM 2018';
 };
 
 const SCHEME_VERSION_LABELS: Record<'icd9' | 'icd10', string> = {
@@ -33,7 +33,7 @@ function rowToDisplay(row: CrosswalkRow, sourceScheme: 'icd9' | 'icd10'): Crossw
     cardinality: row.cardinality,
     sourceLabel: SCHEME_VERSION_LABELS[sourceScheme],
     targetLabel: SCHEME_VERSION_LABELS[targetScheme],
-    mappingSource: 'Agent-authored',
+    mappingSource: 'CMS GEM 2018',
   };
 }
 
@@ -43,7 +43,8 @@ function rowToDisplay(row: CrosswalkRow, sourceScheme: 'icd9' | 'icd10'): Crossw
  *
  * Returns an empty array for all other schemes.
  *
- * The bundled crosswalk is an agent-authored sample, not a verified full CMS GEM extract.
+ * Source: official CMS FY2018 ICD-10-CM General Equivalence Mappings (diagnosis),
+ * https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip
  */
 export function useCrosswalk(scheme: SchemeKey, selectedCode: string | null): CrosswalkDisplayRow[] {
   const [rows, setRows] = useState<CrosswalkDisplayRow[]>([]);

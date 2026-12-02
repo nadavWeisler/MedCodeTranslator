@@ -60,6 +60,14 @@ export type CodeConversion = {
   isCommon: boolean;
   /** Mapping cardinality when applicable (e.g. "1:1", "1:many"). */
   cardinality?: string;
+  /** Official CMS GEM approximate-flag (not an exact equivalent). */
+  approximate?: boolean;
+  /** Official CMS GEM combination/cluster map. */
+  combination?: boolean;
+  scenario?: string;
+  choice?: string;
+  /** False when the official target code is not in the bundled vocabulary. */
+  targetAvailable?: boolean;
   mappingSource: string;
   relation: 'crosswalk' | 'mapping' | 'hierarchy';
 };

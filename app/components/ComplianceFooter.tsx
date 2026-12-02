@@ -61,18 +61,20 @@ export default function ComplianceFooter({
           <Text style={[styles.bodyText, directionalText]}>{body}</Text>
           <Text style={[styles.phiText, directionalText]}>{phiWarning}</Text>
           <Text style={[styles.bodyText, directionalText]}>{updatedLabel}</Text>
-          <View style={styles.actions}>
-            {links.map(link => (
-              <TouchableOpacity
-                key={link.key}
-                style={styles.linkBtn}
-                onPress={link.onPress}
-                accessibilityRole="link"
-              >
-                <Text style={styles.linkBtnText}>{link.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {links.length > 0 ? (
+            <View style={[styles.actions, isRTL && styles.actionsRtl]}>
+              {links.map(link => (
+                <TouchableOpacity
+                  key={link.key}
+                  style={styles.linkBtn}
+                  onPress={link.onPress}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.linkBtnText}>{link.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -157,6 +159,9 @@ const styles = StyleSheet.create({
     gap: 8,
     flexWrap: 'wrap',
     marginTop: 4,
+  },
+  actionsRtl: {
+    flexDirection: 'row-reverse',
   },
   linkBtn: {
     borderRadius: radii.md,

@@ -72,6 +72,7 @@
   "footer_about": "About & sources",
   "footer_terms": "Terms",
   "footer_privacy": "Privacy",
+  "footer_license": "MIT License",
   "modal_safety_title": "Clinical use notice",
   "modal_safety_body_1": "MedCode Clinical is an informational reference tool only. It is not intended for diagnosis, treatment decisions, prescribing, or medical advice.",
   "modal_safety_body_2": "Always verify codes and terminology using official clinical systems, licensed medical databases, and your institution's procedures.",

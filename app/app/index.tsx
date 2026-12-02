@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Head from 'expo-router/head';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import SearchBar from '../components/SearchBar';
@@ -25,6 +26,7 @@ import SchemeTabs, {
 import BrandMark from '../components/BrandMark';
 import TrustBar from '../components/TrustBar';
 import ComplianceFooter from '../components/ComplianceFooter';
+import LookupMetaLinks from '../components/LookupMetaLinks';
 import { isRTL as checkRTL } from '../services/rtl';
 import type { SchemeKey } from '../../db/database';
 import { buildIndex, search as layeredSearch, getSuggestions, getDidYouMean, isIndexReady, crossSchemeSearch, buildCrossSchemeIndexes, isCrossSchemeReady } from '../services/fuzzySearch';
@@ -39,6 +41,7 @@ import { getSearchExamples } from '../constants/searchExamples';
 import { buildShareUrl, copyToClipboard, formatCodeDescription } from '../services/share';
 import CodeListsPanel from '../components/CodeListsPanel';
 import { useCodeLists } from '../services/codeLists/CodeListsProvider';
+import { GITHUB_REPO_URL, LICENSE_URL, openExternalUrl } from '../services/projectLinks';
 
 type Language = 'en' | 'he' | 'es' | 'fr' | 'de' | 'ar' | 'pt' | 'zh' | 'ru';
 const LANGUAGES: { code: Language; label: string; name: string }[] = [
@@ -463,8 +466,29 @@ export default function HomeScreen() {
     </View>
   );
 
+  const trustItems = [
+    t('trust_verified_sources'),
+    t('trust_offline'),
+    t('trust_no_phi'),
+  ];
+  const metaLinks = [
+    { key: 'about', label: t('footer_about'), onPress: () => router.push('/about') },
+    { key: 'terms', label: t('footer_terms'), onPress: () => router.push('/legal/terms') },
+    { key: 'privacy', label: t('footer_privacy'), onPress: () => router.push('/legal/privacy') },
+  ];
+  if (Platform.OS === 'web') {
+    metaLinks.push(
+      { key: 'github', label: t('site_cta_github'), onPress: () => openExternalUrl(GITHUB_REPO_URL) },
+      { key: 'license', label: t('footer_license'), onPress: () => openExternalUrl(LICENSE_URL) },
+    );
+  }
+  const datasetUpdatedLabel = t('footer_updated', { date: formatDateLabel(DATASET_METADATA_GENERATED_AT) });
+
   return (
     <SafeAreaView style={styles.safeArea}>
+      <Head>
+        <title>MedCode Clinical — Open-Source Clinical Terminology Lookup</title>
+      </Head>
       <View
         style={[
           styles.page,
@@ -476,23 +500,20 @@ export default function HomeScreen() {
         ]}
       >
         {isMobile ? (
-          <View style={[styles.headerMobile, isRTL && styles.headerMobileRtl]}>
-            <View style={styles.headerBrandSlot}>
-              <BrandMark compact hideSubtitle align={isRTL ? 'right' : 'left'} />
+          <View style={styles.headerMobileStack}>
+            <TrustBar items={trustItems} isRTL={isRTL} />
+            <View style={[styles.headerMobile, isRTL && styles.headerMobileRtl]}>
+              <View style={styles.headerBrandSlot}>
+                <BrandMark compact hideSubtitle align={isRTL ? 'right' : 'left'} />
+              </View>
+              {languagePicker}
             </View>
-            {languagePicker}
           </View>
         ) : (
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <BrandMark subtitle={t('hero_subtitle')} align={isRTL ? 'right' : 'left'} />
-              <TrustBar
-                items={[
-                  t('trust_verified_sources'),
-                  t('trust_offline'),
-                  t('trust_no_phi'),
-                ]}
-              />
+              <TrustBar items={trustItems} isRTL={isRTL} />
             </View>
             {languagePicker}
           </View>
@@ -641,14 +662,14 @@ export default function HomeScreen() {
           phiChip={t('footer_info_phi_chip')}
           body={t('footer_info_body')}
           phiWarning={t('footer_phi_warning')}
-          updatedLabel={t('footer_updated', { date: formatDateLabel(DATASET_METADATA_GENERATED_AT) })}
+          updatedLabel={datasetUpdatedLabel}
           isRTL={isRTL}
-          links={[
-            { key: 'home', label: t('site_nav_home'), onPress: () => router.push('/') },
-            { key: 'about', label: t('footer_about'), onPress: () => router.push('/about') },
-            { key: 'terms', label: t('footer_terms'), onPress: () => router.push('/legal/terms') },
-            { key: 'privacy', label: t('footer_privacy'), onPress: () => router.push('/legal/privacy') },
-          ]}
+          links={[]}
+        />
+        <LookupMetaLinks
+          links={metaLinks}
+          updatedLabel={datasetUpdatedLabel}
+          isRTL={isRTL}
         />
       </View>
 
@@ -657,6 +678,7 @@ export default function HomeScreen() {
         transparent
         animationType="fade"
         onRequestClose={acknowledgeDisclaimer}
+        accessibilityLabel={t('modal_safety_title')}
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
@@ -703,6 +725,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 16,
+  },
+  headerMobileStack: {
+    zIndex: HEADER_Z_INDEX,
+    gap: 8,
   },
   headerMobile: {
     position: 'relative',

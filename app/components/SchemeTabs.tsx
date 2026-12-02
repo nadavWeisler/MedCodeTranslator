@@ -172,7 +172,7 @@ export default function SchemeTabs({
         keyboardShouldPersistTaps="handled"
       >
         {showAll ? (
-          <View style={styles.group}>
+          <View style={styles.group} accessibilityRole="tablist">
             {crossSchemePill}
           </View>
         ) : null}
@@ -184,7 +184,7 @@ export default function SchemeTabs({
             return (
               <View key={group.key} style={styles.group}>
                 <Text style={styles.groupLabel}>{group.label}</Text>
-                <View style={styles.groupTabs}>
+                <View style={styles.groupTabs} accessibilityRole="tablist">
                   {groupSchemes.map(scheme => (
                     <SchemePill
                       key={scheme.key}
@@ -198,7 +198,7 @@ export default function SchemeTabs({
             );
           })
         ) : (
-          <View style={styles.primaryRow}>
+          <View style={styles.primaryRow} accessibilityRole="tablist">
             {crossSchemePill}
             {visibleSchemes.map(scheme => (
               <SchemePill

@@ -21,7 +21,8 @@
     "eval:heldout:generate": "node scripts/heldout_ir_eval.js --generate",
     "build:packages": "npm run build --workspace @medcode/core && npm run build --workspace @medcode/search",
     "import:loinc": "python3 scripts/import_loinc_common_panel.py",
-    "import:icd10-he": "python3 scripts/import_icd10_hebrew_labels.py"
+    "import:icd10-he": "python3 scripts/import_icd10_hebrew_labels.py",
+    "import:cms-gem": "python3 scripts/import_cms_gem.py"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

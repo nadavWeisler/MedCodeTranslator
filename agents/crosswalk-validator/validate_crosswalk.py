@@ -24,6 +24,7 @@ import os
 import pathlib
 import sys
 from collections import Counter
+import importlib.util
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEFAULT_ICD9 = ROOT / "data" / "vocabularies" / "icd9.json"
@@ -43,10 +44,22 @@ def load_code_set(path: pathlib.Path) -> set[str]:
     return {str(item.get("code", "")).strip().upper() for item in data if item.get("code")}
 
 
+
+def _load_importer():
+    path = ROOT / "scripts" / "import_cms_gem.py"
+    spec = importlib.util.spec_from_file_location("import_cms_gem", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+
+
 def load_crosswalk(path: pathlib.Path) -> list[dict]:
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    importer = _load_importer()
+    return importer.expand_compact_payload(payload)
 
 
 def validate(
@@ -101,13 +114,12 @@ def validate(
     if missing_icd10:
         sample = ", ".join(sorted(missing_icd10)[:10])
         msg = (
-            f"{len(missing_icd10)} crosswalk target code(s) not found in icd10 dataset"
-            f" (sample: {sample})"
+            f"{len(missing_icd10)} official FY2018 GEM ICD-10-CM target(s) are absent from the "
+            f"bundled FY2025 vocabulary (expected vintage mismatch; sample: {sample})"
         )
-        if len(missing_icd10) > orphan_threshold:
-            errors.append(msg + f" — exceeds missing-target alert threshold ({orphan_threshold})")
-        else:
-            warnings.append(msg)
+        # CMS last published GEMs for FY2018. Missing FY2025 targets are documented,
+        # not an integrity failure of the official extract.
+        warnings.append(msg)
 
     if many_many_pct > many_many_threshold:
         warnings.append(

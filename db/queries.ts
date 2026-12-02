@@ -1,11 +1,13 @@
 import { getDB, ensureSchemeSeeded } from './database';
 import type { SchemeKey } from './database';
 import type { CodeConversion, CodeEntry } from '@medcode/core';
+import { CMS_GEM_SOURCE_LABEL } from './gem';
 
 // Re-export shared types from @medcode/core so existing consumers keep working
 export type { CodeEntry, CodeMetadata, CodeMetadataValue, ScoredEntry } from '@medcode/core';
 
 export type CrosswalkRow = {
+  direction: 'i9_to_i10' | 'i10_to_i9';
   icd9_code: string;
   icd10_code: string;
   target_name: string | null;
@@ -13,6 +15,10 @@ export type CrosswalkRow = {
   is_one_to_one: number;
   is_one_to_many: number;
   is_many_to_one: number;
+  approximate: number;
+  combination: number;
+  scenario: string | null;
+  choice: string | null;
 };
 
 export type SchemeMappingRow = {
@@ -63,8 +69,22 @@ export function icd9LookupVariants(code: string): string[] {
   const variants = new Set<string>();
   const trimmed = code.trim();
   variants.add(trimmed);
+  variants.add(trimmed.toUpperCase());
   variants.add(normalizeIcd9Code(trimmed));
   variants.add(trimmed.replace(/\./g, ''));
+  variants.add(trimmed.replace(/\./g, '').toUpperCase());
+  return [...variants];
+}
+
+/** Build lookup variants for ICD-10-CM (dotted and undotted). */
+export function icd10LookupVariants(code: string): string[] {
+  const trimmed = code.trim().toUpperCase();
+  const variants = new Set<string>();
+  variants.add(trimmed);
+  variants.add(trimmed.replace(/\./g, ''));
+  if (!trimmed.includes('.') && trimmed.length > 3) {
+    variants.add(`${trimmed.slice(0, 3)}.${trimmed.slice(3)}`);
+  }
   return [...variants];
 }
 
@@ -100,38 +120,46 @@ export async function getEntryByCode(
 }
 
 /**
- * Returns ICD-10 rows for a given ICD-9 code from the bundled sample crosswalk.
- * That sample is agent-authored, not a verified full CMS GEM extract.
+ * Returns official CMS FY2018 ICD-10-CM targets for an ICD-9-CM code.
+ * The target scheme is seeded first so a missing name means the code is absent
+ * from the bundled vocabulary, not that its table has not been loaded yet.
  */
 export async function getCrosswalkFromIcd9(icd9Code: string): Promise<CrosswalkRow[]> {
+  await ensureSchemeSeeded('icd10');
   const db = getDB();
   const variants = icd9LookupVariants(icd9Code);
   const placeholders = variants.map(() => '?').join(', ');
   return db.getAllAsync<CrosswalkRow>(
-    `SELECT gem.icd9_code, gem.icd10_code, icd10.name_en AS target_name,
-            gem.cardinality, gem.is_one_to_one, gem.is_one_to_many, gem.is_many_to_one
+    `SELECT gem.direction, gem.icd9_code, gem.icd10_code, icd10.name_en AS target_name,
+            gem.cardinality, gem.is_one_to_one, gem.is_one_to_many, gem.is_many_to_one,
+            gem.approximate, gem.combination, gem.scenario, gem.choice
      FROM icd9_to_icd10_gem AS gem
      LEFT JOIN icd10 ON icd10.code = gem.icd10_code
-     WHERE gem.icd9_code IN (${placeholders})
-     ORDER BY gem.is_one_to_one DESC, gem.icd10_code`,
+     WHERE gem.direction = 'i9_to_i10' AND gem.icd9_code IN (${placeholders})
+     ORDER BY gem.approximate ASC, gem.is_one_to_one DESC, gem.icd10_code`,
     variants
   );
 }
 
 /**
- * Returns ICD-9 rows for a given ICD-10 code from the bundled sample crosswalk.
- * That sample is agent-authored, not a verified full CMS GEM extract.
+ * Returns official CMS FY2018 ICD-9-CM targets for an ICD-10-CM code.
+ * The target scheme is seeded first so a missing name means the code is absent
+ * from the bundled vocabulary, not that its table has not been loaded yet.
  */
 export async function getCrosswalkFromIcd10(icd10Code: string): Promise<CrosswalkRow[]> {
+  await ensureSchemeSeeded('icd9');
   const db = getDB();
+  const variants = icd10LookupVariants(icd10Code);
+  const placeholders = variants.map(() => '?').join(', ');
   return db.getAllAsync<CrosswalkRow>(
-    `SELECT gem.icd9_code, gem.icd10_code, icd9.name_en AS target_name,
-            gem.cardinality, gem.is_one_to_one, gem.is_one_to_many, gem.is_many_to_one
+    `SELECT gem.direction, gem.icd9_code, gem.icd10_code, icd9.name_en AS target_name,
+            gem.cardinality, gem.is_one_to_one, gem.is_one_to_many, gem.is_many_to_one,
+            gem.approximate, gem.combination, gem.scenario, gem.choice
      FROM icd9_to_icd10_gem AS gem
      LEFT JOIN icd9 ON icd9.code = gem.icd9_code
-     WHERE icd10_code = ?
-     ORDER BY gem.is_one_to_one DESC, gem.icd9_code`,
-    [icd10Code]
+     WHERE gem.direction = 'i10_to_i9' AND gem.icd10_code IN (${placeholders})
+     ORDER BY gem.approximate ASC, gem.is_one_to_one DESC, gem.icd9_code`,
+    variants
   );
 }
 
@@ -169,6 +197,30 @@ function getAtcHierarchyConversions(
   return conversions;
 }
 
+export function crosswalkRowToConversion(
+  row: CrosswalkRow,
+  scheme: 'icd9' | 'icd10',
+  sourceCode: string,
+): CodeConversion {
+  const combination = row.combination === 1;
+  return {
+    sourceScheme: scheme,
+    targetScheme: scheme === 'icd9' ? 'icd10' : 'icd9',
+    sourceCode,
+    targetCode: scheme === 'icd9' ? row.icd10_code : row.icd9_code,
+    targetName: row.target_name,
+    isCommon: row.is_one_to_one === 1,
+    cardinality: row.cardinality,
+    approximate: row.approximate === 1,
+    combination,
+    scenario: combination ? row.scenario || undefined : undefined,
+    choice: combination ? row.choice || undefined : undefined,
+    targetAvailable: row.target_name != null,
+    mappingSource: CMS_GEM_SOURCE_LABEL,
+    relation: 'crosswalk',
+  };
+}
+
 async function crosswalkToConversions(
   scheme: 'icd9' | 'icd10',
   code: string
@@ -178,19 +230,7 @@ async function crosswalkToConversions(
       ? await getCrosswalkFromIcd9(code)
       : await getCrosswalkFromIcd10(code);
 
-  const targetScheme = scheme === 'icd9' ? 'icd10' : 'icd9';
-
-  return rows.map(row => ({
-    sourceScheme: scheme,
-    targetScheme,
-    sourceCode: code,
-    targetCode: scheme === 'icd9' ? row.icd10_code : row.icd9_code,
-    targetName: row.target_name,
-    isCommon: row.is_one_to_one === 1,
-    cardinality: row.cardinality,
-    mappingSource: 'Agent-authored',
-    relation: 'crosswalk' as const,
-  }));
+  return rows.map(row => crosswalkRowToConversion(row, scheme, code));
 }
 
 async function curatedMappingsToConversions(

@@ -10,7 +10,7 @@
 
 **Offline multi-vocabulary medical-code search with transparent ranking.**
 
-The useful part is packaging, on-device search, and a visible score — not a new mapping method, and not semantic retrieval.
+The useful part is packaging, on-device search, a visible score, and official CMS GEM lookup between ICD-9-CM and ICD-10-CM — not a new mapping method, and not semantic retrieval.
 
 [Production Demo](https://nadavweisler.github.io/MedCodeTranslator/) · [API Docs](docs/API.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -20,7 +20,7 @@ The useful part is packaging, on-device search, and a visible score — not a ne
 
 Biomedical terminology is fragmented across incompatible standards — ICD-10, ATC, LOINC, and others. Looking up a code across systems often requires licensed tools, proprietary APIs, or one-off scripts.
 
-MedCodeTranslator is an **offline-capable, open-source search app** over bundled vocabularies. It does not send queries to a third party. It is **not** a crosswalk engine: it searches stored entries and shows how each hit ranked.
+MedCodeTranslator is an **offline-capable, open-source search app** over bundled vocabularies. It does not send queries to a third party. For ICD-9-CM ↔ ICD-10-CM it includes the official CMS FY2018 diagnosis GEMs. It is **not** a general crosswalk engine: there is no bundled SNOMED CT or ICD ↔ ATC map, and it does not invent mappings.
 
 > **Medical disclaimer:** This is an informational reference tool only.
 > Not for diagnosis, treatment decisions, prescribing, or clinical recommendations.
@@ -42,6 +42,7 @@ MedCodeTranslator is an **offline-capable, open-source search app** over bundled
 
 ## Features
 
+- **Official CMS GEM crosswalk** — ICD-9-CM ↔ ICD-10-CM from the FY2018 diagnosis General Equivalence Mappings, with approximate and combination flags
 - **Layered lexical retrieval** — exact → prefix → substring → fuzzy (Fuse.js), with per-result score and `matchMethod`
 - **11 coding schemes** — ATC-1, ATC-2, ATC-3, ATC-4, ATC-5, ICD-10, ICD-9-CM, ICD-11 (subset), LOINC (subset), HCPCS, CVX
 - **Offline-first** — SQLite on-device via expo-sqlite; no network calls for search

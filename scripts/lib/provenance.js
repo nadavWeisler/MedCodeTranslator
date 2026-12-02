@@ -45,7 +45,9 @@ function registryEntry(metadata, key) {
 function recordId(record, index) {
   if (record && typeof record.code === 'string' && record.code) return record.code;
   if (record && record.icd9_code && record.icd10_code) {
-    return `${record.icd9_code}->${record.icd10_code}`;
+    const direction = record.direction ? `${record.direction}:` : '';
+    const cluster = record.combination ? `:${record.scenario || ''}:${record.choice || ''}` : '';
+    return `${direction}${record.icd9_code}->${record.icd10_code}${cluster}`;
   }
   if (record && record.source_code && record.target_code) {
     return `${record.source_scheme || '?'}:${record.source_code}->${record.target_code}`;
@@ -134,9 +136,36 @@ function keyErrors(metadata, key, where) {
  * A record with no dataset key and no `provenance` field fails.
  * A blank `provenance` field fails even when the dataset has a key.
  */
+
+function expandGemRecords(records) {
+  if (Array.isArray(records)) return records;
+  if (!records || records.format !== 'cms-gem-v1' || !Array.isArray(records.rows)) {
+    return records;
+  }
+  return records.rows.map((item) => {
+    const [direction, icd9_code, icd10_code, cardinality, token, scenario, choice] = item;
+    const combination = typeof token === 'string' && token.includes('C');
+    const row = {
+      direction,
+      icd9_code,
+      icd10_code,
+      cardinality,
+      approximate: typeof token === 'string' && token.includes('A'),
+      combination,
+    };
+    if (combination) {
+      row.scenario = scenario;
+      row.choice = choice;
+    }
+    return row;
+  });
+}
+
 function validateDatasetRecords(dataset, records, metadata) {
   const resolved = loadMetadata(metadata);
   const errors = [];
+  const normalized = dataset === 'icd9_to_icd10_gem' ? expandGemRecords(records) : records;
+  records = normalized;
   if (!Array.isArray(records)) {
     return [`${dataset}: shipped records must be an array`];
   }
@@ -259,6 +288,7 @@ function chipForConversion(relation, targetScheme, targetCode, metadata) {
 }
 
 module.exports = {
+  expandGemRecords,
   PROVENANCE_KINDS,
   SHIPPED_DATASETS,
   validateDatasetRecords,

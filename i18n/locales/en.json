@@ -200,5 +200,10 @@
   "code_lists_notice_no_codes": "No codes were found to import.",
   "code_lists_notice_web_only": "Saving and opening files is available in the browser.",
   "code_lists_notice_file": "Could not read that file.",
-  "code_lists_notice_storage_version": "Saved lists use an unsupported format, so they were left unchanged."
+  "code_lists_notice_storage_version": "Saved lists use an unsupported format, so they were left unchanged.",
+  "conversions_approximate": "Approximate",
+  "conversions_combination": "Combination",
+  "conversions_combination_detail": "Combination (scenario {{scenario}}, choice {{choice}})",
+  "conversions_not_in_vocab": "Not in the bundled vocabulary (CMS GEM 2018 target).",
+  "conversion_unavailable_a11y": "Code {{code}} is not in the bundled vocabulary"
 }

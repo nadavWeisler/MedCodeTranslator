@@ -86,7 +86,10 @@ describe('source links', () => {
     }));
     expect(resolveChip('hcpcs', 'A0425', 'record')?.href).toContain('cms.gov');
     expect(resolveChip('cvx', '141', 'record')?.href).toContain('cdc.gov');
-    expect(resolveChip('icd9_to_icd10_gem', null, 'record')?.href).toBeNull();
+    expect(resolveChip('icd9_to_icd10_gem', null, 'record')?.href).toBe(
+      'https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip'
+    );
+    expect(resolveChip('icd9_to_icd10_gem', null, 'record')?.authoritative).toBe(true);
     expect(resolveChip('common_scheme_mappings', null, 'record')?.href).toBeNull();
   });
 

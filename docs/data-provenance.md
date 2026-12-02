@@ -242,3 +242,16 @@ Hebrew labels on ICD-10-CM (2,489) and LOINC (45) now carry per-record `translat
 `english_source` is the English record's provenance key, which links to the CMS ICD-10-CM page or `https://loinc.org/<code>`. A translated label with no such link fails `npm run validate:data`. ICD-11 Hebrew titles are part of the hand-entered demo, not this translation overlay.
 
 The method is not `AI-translated`. `b1ab149` added `data/vocabularies/sources/icd10_hebrew_stage_a.csv` with `source_note` `curated-stage-a-high-frequency`, and `scripts/import_icd10_hebrew_labels.py` calls the table curated. LOINC Hebrew was copied from the pre-`ce13f8f` curated demo. No commit, script, or source file records a model or machine translation.
+
+## Addendum — official CMS GEM (2026-11-25)
+
+The 64-row agent-authored `icd9_to_icd10_gem.json` sample described above was replaced with the official CMS FY2018 ICD-10-CM diagnosis General Equivalence Mappings:
+
+- Upstream zip: https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip
+- Archived at `data/vocabularies/sources/2018-ICD-10-CM-General-Equivalence-Mappings.zip` (SHA-256 `1c5e5f14026ace48437a0d1c485d282fb5d171c357c6ab4f7798fc0a1e3624a2`)
+- Importer: `scripts/import_cms_gem.py`
+- Shipped file: compact `cms-gem-v1` envelope with 105,300 usable official rows (24,438 I9→I10 and 80,862 I10→I9). 1,153 no-map (`NoDx`) rows are omitted. 820 of those rows (506 distinct ICD-10-CM codes) are absent from the bundled FY2025 vocabulary.
+- Provenance key: `cms-icd10cm-gem-2018` (retrieved, authoritative). The previous `agent-authored-icd9-icd10-gem` key was removed.
+
+`common_scheme_mappings.json` is unchanged: 30 hand-entered ICD-10 ↔ ICD-11 demo pairs, still not an official WHO download. ICD-10-CM ↔ SNOMED CT and ICD-10-CM ↔ ATC maps are not bundled; see `DATA_SOURCES.md`.
+

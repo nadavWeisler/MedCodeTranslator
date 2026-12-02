@@ -25,6 +25,11 @@ function ConversionRow({
   targetCode,
   targetName,
   cardinality,
+  approximate,
+  combination,
+  scenario,
+  choice,
+  targetAvailable = true,
   targetColor,
   relation,
   targetScheme,
@@ -36,6 +41,11 @@ function ConversionRow({
   targetCode: string;
   targetName: string | null;
   cardinality?: string;
+  approximate?: boolean;
+  combination?: boolean;
+  scenario?: string;
+  choice?: string;
+  targetAvailable?: boolean;
   targetColor: string;
   relation: CodeConversion['relation'];
   targetScheme: SchemeKey;
@@ -45,14 +55,21 @@ function ConversionRow({
   t: Props['t'];
 }) {
   const chip = chipForConversion(relation, targetScheme, targetCode);
+  const disabled = targetAvailable === false;
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, disabled && styles.rowDisabled]}>
       <View style={styles.rowTop}>
       <TouchableOpacity
         style={styles.rowMain}
-        onPress={onPress}
+        onPress={disabled ? undefined : onPress}
+        disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={t('conversion_open_a11y', { code: targetCode })}
+        accessibilityState={{ disabled }}
+        accessibilityLabel={
+          disabled
+            ? t('conversion_unavailable_a11y', { code: targetCode })
+            : t('conversion_open_a11y', { code: targetCode })
+        }
       >
         <View style={styles.rowCodes}>
           <Text style={[styles.rowCode, { color: targetColor, fontFamily: MONO }]}>
@@ -63,12 +80,26 @@ function ConversionRow({
               {cardinality}
             </Text>
           ) : null}
+          {approximate ? (
+            <Text style={[styles.cardinality, { borderColor: `${targetColor}40`, color: targetColor }]}>
+              {t('conversions_approximate')}
+            </Text>
+          ) : null}
+          {combination ? (
+            <Text style={[styles.cardinality, { borderColor: `${targetColor}40`, color: targetColor }]}>
+              {scenario && choice
+                ? t('conversions_combination_detail', { scenario, choice })
+                : t('conversions_combination')}
+            </Text>
+          ) : null}
         </View>
         {targetName ? (
           <Text style={styles.rowName} numberOfLines={2}>{targetName}</Text>
+        ) : disabled ? (
+          <Text style={styles.rowName}>{t('conversions_not_in_vocab')}</Text>
         ) : null}
       </TouchableOpacity>
-      {onAdd ? (
+      {onAdd && !disabled ? (
         <TouchableOpacity
           style={[styles.addBtn, { borderColor: `${targetColor}40` }]}
           onPress={onAdd}
@@ -144,10 +175,15 @@ export default function CodeConversionsPanel({
 
             {visibleRows.map(row => (
               <ConversionRow
-                key={`${row.targetScheme}:${row.targetCode}`}
+                key={`${row.targetScheme}:${row.targetCode}:${row.scenario ?? ''}:${row.choice ?? ''}`}
                 targetCode={row.targetCode}
                 targetName={row.targetName}
                 cardinality={row.cardinality}
+                approximate={row.approximate}
+                combination={row.combination}
+                scenario={row.scenario}
+                choice={row.choice}
+                targetAvailable={row.targetAvailable}
                 targetColor={targetColor}
                 relation={row.relation}
                 targetScheme={row.targetScheme}
@@ -260,9 +296,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
+  rowDisabled: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
+  },
   rowCodes: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   rowCode: {

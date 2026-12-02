@@ -44,11 +44,6 @@
       "authoritative": true,
       "url": "https://www2.cdc.gov/vaccines/iis/iisstandards/downloads/cvx.txt"
     },
-    "agent-authored-icd9-icd10-gem": {
-      "kind": "agent-authored",
-      "label_key": "source_chip_agent_authored",
-      "authoritative": false
-    },
     "hand-entered-icd10-icd11": {
       "kind": "hand-entered",
       "label_key": "source_chip_hand_entered",
@@ -58,6 +53,12 @@
       "kind": "hand-entered",
       "label_key": "source_chip_unofficial_translation",
       "authoritative": false
+    },
+    "cms-icd10cm-gem-2018": {
+      "kind": "retrieved",
+      "label_key": "source_chip_cms",
+      "authoritative": true,
+      "url": "https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip"
     }
   },
   "sources": [
@@ -220,14 +221,22 @@
     },
     {
       "dataset": "icd9_to_icd10_gem",
-      "provenance_key": "agent-authored-icd9-icd10-gem",
-      "provider": "Agent-authored",
-      "url": "",
-      "dataset_version": "Agent-authored sample",
-      "source_revision": "Static JSON from an agent commit sized to the old ICD-9 demo. Not a full CMS or NBER GEM extract. No archived upstream file.",
-      "record_count": 64,
-      "license_text": "Unknown. The commit asserted a CMS/NBER origin without storing the source file.",
-      "attribution_text": "Agent-authored ICD-9 to ICD-10 sample. Not a verified CMS GEM download."
+      "provenance_key": "cms-icd10cm-gem-2018",
+      "provider": "U.S. Centers for Medicare & Medicaid Services (CMS)",
+      "url": "https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip",
+      "dataset_version": "FY2018 ICD-10-CM General Equivalence Mappings (diagnosis)",
+      "source_revision": "Official CMS diagnosis GEMs from 2018_I9gem.txt and 2018_I10gem.txt inside 2018-ICD-10-CM-General-Equivalence-Mappings.zip. Both official directions are stored; they are not inverses. No-map (NoDx) rows are omitted. Usable rows are shipped even when an FY2018 ICD-10-CM target is absent from the bundled FY2025 vocabulary. CMS last published these GEMs for FY2018; later ICD-10-CM codes have no official GEM.",
+      "last_updated_utc": "2026-12-02T16:05:42+00:00",
+      "retrieved_at_utc": "2026-12-02T16:05:42+00:00",
+      "record_count": 105300,
+      "official_row_count": 106453,
+      "official_usable_row_count": 105300,
+      "no_map_row_count": 1153,
+      "dropped_for_vocab_mismatch": 0,
+      "rows_missing_bundled_code": 820,
+      "source_sha256": "1c5e5f14026ace48437a0d1c485d282fb5d171c357c6ab4f7798fc0a1e3624a2",
+      "license_text": "CMS / U.S. government public distribution of the FY2018 ICD-10-CM GEMs. Attribute CMS. These mappings are a translation reference, not a clinical recommendation.",
+      "attribution_text": "ICD-9-CM ↔ ICD-10-CM General Equivalence Mappings: CMS FY2018 diagnosis GEMs. Source: https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-CM-General-Equivalence-Mappings.zip"
     },
     {
       "dataset": "common_scheme_mappings",

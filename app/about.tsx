@@ -4,19 +4,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import Head from 'expo-router/head';
 import { DATASET_METADATA_GENERATED_AT, DATASET_SOURCES, formatDateLabel } from './services/sourceMetadata';
+import { GITHUB_REPO_URL, openExternalUrl } from './services/projectLinks';
+import { isRTL as checkRTL } from './services/rtl';
 import SiteChrome from './components/SiteChrome';
 import { colors, radii, shadows } from './constants/theme';
 
-const GITHUB_URL = 'https://github.com/nadavWeisler/MedCodeTranslator';
-
-function openGithub() {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
-  }
-}
-
 export default function AboutScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRTL = checkRTL(i18n.language);
+  const directionalText = isRTL ? styles.textRight : styles.textLeft;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -25,35 +21,38 @@ export default function AboutScreen() {
       </Head>
       <SiteChrome maxWidth={900}>
         <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
-          <Text style={styles.title}>{t('about_title')}</Text>
-          <Text style={styles.subtitle}>{t('about_subtitle')}</Text>
+          <Text style={[styles.title, directionalText]}>{t('about_title')}</Text>
+          <Text style={[styles.subtitle, directionalText]}>{t('about_subtitle')}</Text>
 
-          <Text style={styles.body}>{t('about_body')}</Text>
-          <Text style={styles.warning}>{t('footer_phi_warning')}</Text>
+          <Text style={[styles.body, directionalText]}>{t('about_body')}</Text>
+          <Text style={[styles.warning, directionalText]}>{t('footer_phi_warning')}</Text>
 
           {Platform.OS === 'web' ? (
-            <TouchableOpacity style={styles.githubLink} onPress={openGithub}>
+            <TouchableOpacity
+              style={[styles.githubLink, isRTL && styles.githubLinkRtl]}
+              onPress={() => openExternalUrl(GITHUB_REPO_URL)}
+            >
               <Text style={styles.githubLinkText}>{t('about_github_link')} →</Text>
             </TouchableOpacity>
           ) : null}
 
-          <Text style={styles.sectionTitle}>{t('about_dataset_heading')}</Text>
-          <Text style={styles.body}>{t('footer_updated', { date: formatDateLabel(DATASET_METADATA_GENERATED_AT) })}</Text>
+          <Text style={[styles.sectionTitle, directionalText]}>{t('about_dataset_heading')}</Text>
+          <Text style={[styles.body, directionalText]}>{t('footer_updated', { date: formatDateLabel(DATASET_METADATA_GENERATED_AT) })}</Text>
 
-          <Text style={styles.sectionTitle}>{t('about_sources_heading')}</Text>
+          <Text style={[styles.sectionTitle, directionalText]}>{t('about_sources_heading')}</Text>
           {DATASET_SOURCES.map(source => (
             <View key={source.dataset} style={styles.sourceCard}>
-              <Text style={styles.sourceName}>{source.dataset.toUpperCase()} · {source.provider}</Text>
-              <Text style={styles.sourceMeta}>Version: {source.dataset_version ?? 'n/a'}</Text>
-              <Text style={styles.sourceMeta}>Source revision: {source.source_revision ?? 'n/a'}</Text>
-              <Text style={styles.sourceMeta}>Last updated: {formatDateLabel(source.last_updated_utc ?? source.retrieved_at_utc)}</Text>
-              <Text style={styles.sourceMeta}>Records: {source.record_count ?? 0}</Text>
+              <Text style={[styles.sourceName, directionalText]}>{source.dataset.toUpperCase()} · {source.provider}</Text>
+              <Text style={[styles.sourceMeta, directionalText]}>Version: {source.dataset_version ?? 'n/a'}</Text>
+              <Text style={[styles.sourceMeta, directionalText]}>Source revision: {source.source_revision ?? 'n/a'}</Text>
+              <Text style={[styles.sourceMeta, directionalText]}>Last updated: {formatDateLabel(source.last_updated_utc ?? source.retrieved_at_utc)}</Text>
+              <Text style={[styles.sourceMeta, directionalText]}>Records: {source.record_count ?? 0}</Text>
               {source.coverage ? (
-                <Text style={styles.sourceMeta}>Coverage: {source.coverage}</Text>
+                <Text style={[styles.sourceMeta, directionalText]}>Coverage: {source.coverage}</Text>
               ) : null}
-              <Text style={styles.sourceMeta}>Attribution: {source.attribution_text ?? 'See source terms'}</Text>
-              <Text style={styles.sourceMeta}>License: {source.license_text ?? 'See source terms'}</Text>
-              {source.url ? <Text style={styles.sourceUrl}>{source.url}</Text> : null}
+              <Text style={[styles.sourceMeta, directionalText]}>Attribution: {source.attribution_text ?? 'See source terms'}</Text>
+              <Text style={[styles.sourceMeta, directionalText]}>License: {source.license_text ?? 'See source terms'}</Text>
+              {source.url ? <Text style={[styles.sourceUrl, directionalText]}>{source.url}</Text> : null}
             </View>
           ))}
         </ScrollView>
@@ -77,6 +76,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginTop: 4,
+  },
+  githubLinkRtl: {
+    alignSelf: 'flex-end',
+  },
+  textLeft: {
+    textAlign: 'left',
+  },
+  textRight: {
+    textAlign: 'right',
   },
   githubLinkText: { fontSize: 13, fontWeight: '700', color: colors.tealDark },
   sourceCard: {

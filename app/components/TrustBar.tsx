@@ -4,11 +4,12 @@ import { colors, radii } from '../constants/theme';
 
 type Props = {
   items: string[];
+  isRTL?: boolean;
 };
 
-export default function TrustBar({ items }: Props) {
+export default function TrustBar({ items, isRTL = false }: Props) {
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, isRTL && styles.barRtl]}>
       {items.map((item, index) => (
         <React.Fragment key={item}>
           {index > 0 ? <View style={styles.divider} /> : null}
@@ -34,6 +35,9 @@ const styles = StyleSheet.create({
     borderColor: colors.tealMuted,
     paddingHorizontal: 12,
     paddingVertical: 8,
+  },
+  barRtl: {
+    flexDirection: 'row-reverse',
   },
   item: {
     flexDirection: 'row',

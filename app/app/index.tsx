@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Head from 'expo-router/head';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import SearchBar from '../components/SearchBar';
@@ -485,6 +486,9 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <Head>
+        <title>MedCode Clinical — Open-Source Clinical Terminology Lookup</title>
+      </Head>
       <View
         style={[
           styles.page,
@@ -674,6 +678,7 @@ export default function HomeScreen() {
         transparent
         animationType="fade"
         onRequestClose={acknowledgeDisclaimer}
+        accessibilityLabel={t('modal_safety_title')}
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>

@@ -118,6 +118,7 @@ export default function CodeListsPanel({ defaultScheme }: Props) {
               onPress={() => setIncludeHebrew(prev => !prev)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: includeHebrew }}
+              aria-checked={includeHebrew}
             >
               <View style={[styles.checkbox, includeHebrew && styles.checkboxOn]}>
                 {includeHebrew ? <Text style={styles.checkboxMark}>✓</Text> : null}
@@ -467,7 +468,13 @@ function ListsDialog({
   }
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={lists.closeDialog}>
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={lists.closeDialog}
+      accessibilityLabel={title || t('code_lists_title')}
+    >
       <View style={styles.backdrop}>
         <View style={styles.modal}>
           <Text style={[styles.modalTitle, rtl && styles.textRight]}>{title}</Text>

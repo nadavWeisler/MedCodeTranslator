@@ -10,10 +10,11 @@ import SchemeTabs, {
 
 describe('SchemeTabs', () => {
   it('renders only primary scheme tabs by default', () => {
-    const { getAllByRole, queryByText } = render(
+    const { getAllByRole, queryByText, UNSAFE_getAllByProps } = render(
       <SchemeTabs active="atc5" onChange={jest.fn()} onToggleShowAll={jest.fn()} />
     );
     const tabs = getAllByRole('tab');
+    expect(UNSAFE_getAllByProps({ accessibilityRole: 'tablist' }).length).toBeGreaterThan(0);
     expect(tabs).toHaveLength(2);
     expect(queryByText('LOINC')).toBeNull();
     expect(queryByText('ICD-9')).toBeNull();
